@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Control de temperatura de un tanque calefaccionado · Simulador de Decisión</title>
+<style>
+  :root {
+    --bg: #FBF9F5;
+    --card: #FFFFFF;
+    --ink: #2A2421;
+    --muted: #655B54;
+    --terracotta: #B85233;
+    --terracotta-dark: #963E23;
+    --terracotta-light: #F7EBE7;
+    --forest: #4F6838;
+    --forest-dark: #3B4F29;
+    --forest-light: #ECF2E6;
+    --border: #E2DBD0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 20px 14px 48px;
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 18px;
+    line-height: 1.6;
+  }
+  .container { max-width: 760px; margin: 0 auto; }
+  .header-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding: 12px 18px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+  }
+  .header-title { font-weight: 800; font-size: 17px; color: var(--ink); }
+  .header-role { font-size: 14px; color: var(--muted); }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: 0 8px 24px rgba(42, 36, 33, 0.06);
+  }
+  .visual-box {
+    width: 100%;
+    background: #F3EFE6;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+  }
+  .visual-box svg { width: 100%; height: auto; display: block; }
+  .visual-box img { max-width: 100%; max-height: 380px; object-fit: contain; display: block; }
+/* CAPA-MULTIMODAL */
+  .content { padding: 26px 24px 30px; }
+  .voice-bar { display: flex; gap: 10px; flex-wrap: wrap; padding: 14px 24px 0; }
+  .voice-bar .secondary-btn { font-size: 15px; }
+  .ai-notice { font-size: 12px; color: var(--muted); text-align: center; margin: 14px 12px 6px; line-height: 1.4; }
+  .badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 12px;
+  }
+  .badge-decision { background: var(--terracotta-light); color: var(--terracotta); }
+  .badge-final { background: var(--forest-light); color: var(--forest); }
+  h1, h2, h3 { margin: 0 0 12px; line-height: 1.25; }
+  .situation-text { font-size: 20px; margin: 0 0 24px; color: var(--ink); }
+  .options-list { display: flex; flex-direction: column; gap: 14px; }
+  .option-btn {
+    width: 100%;
+    text-align: left;
+    background: var(--terracotta);
+    color: #FFFFFF;
+    border: none;
+    border-radius: 16px;
+    padding: 18px 20px;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.45;
+    cursor: pointer;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .option-btn:hover { background: var(--terracotta-dark); }
+  .option-btn:active { transform: scale(0.99); }
+  .opt-letter {
+    background: rgba(255,255,255,0.22);
+    padding: 2px 11px;
+    border-radius: 8px;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+  .login-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 20px;
+    margin: 18px 0 24px;
+  }
+  .field-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 800;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    color: var(--ink);
+  }
+  .field-input {
+    width: 100%;
+    padding: 12px 14px;
+    font-size: 17px;
+    border: 1px solid #C9BFB5;
+    border-radius: 12px;
+    margin-bottom: 14px;
+    background: #FFFFFF;
+  }
+  .submit-sheet-box {
+    background: var(--forest);
+    color: #FFFFFF;
+    border-radius: 18px;
+    padding: 22px;
+    margin: 22px 0;
+  }
+  .submit-sheet-btn {
+    width: 100%;
+    background: #FFFFFF;
+    color: var(--forest-dark);
+    border: none;
+    border-radius: 12px;
+    padding: 15px 18px;
+    font-size: 17px;
+    font-weight: 800;
+    cursor: pointer;
+    margin-top: 12px;
+  }
+  .submit-sheet-btn:disabled { opacity: 0.75; cursor: default; }
+  .closing-box {
+    background: var(--forest-light);
+    border: 1px solid #C3D4B4;
+    border-radius: 16px;
+    padding: 18px 20px;
+    margin: 20px 0;
+  }
+  .vars-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 12px;
+    margin: 16px 0 24px;
+  }
+  .var-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+  }
+  .bar-bg {
+    width: 100%;
+    height: 10px;
+    background: #DFD9CE;
+    border-radius: 99px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .bar-fill { height: 100%; background: var(--forest); border-radius: 99px; }
+  .step-item {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    font-size: 16px;
+  }
+  .code-box {
+    background: #2A2421;
+    color: #FFFFFF;
+    border-radius: 16px;
+    padding: 16px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin: 22px 0;
+  }
+  .secondary-btn {
+    background: #3E3632;
+    color: #FFFFFF;
+    border: 1px solid #594E49;
+    padding: 9px 15px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .msg-banner {
+    display: none;
+    padding: 12px 16px;
+    border-radius: 12px;
+    margin-bottom: 14px;
+    font-size: 15px;
+    font-weight: 700;
+    background: var(--terracotta-light);
+    color: var(--terracotta-dark);
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header-bar">
+    <div>
+      <div class="header-title" id="sim-title"></div>
+      <div class="header-role" id="sim-role"></div>
+    </div>
+    <button class="secondary-btn" onclick="restartSim()">Reiniciar</button>
+  </div>
+  <div class="card" id="sim-screen"></div>
+  <p class="ai-notice">Las imágenes de este simulador fueron generadas con inteligencia artificial y no corresponden a una planta real.</p>
+</div>
+
+<script>
+const DATOS_SIMULADOR = {
+  "meta": {
+    "title": "Control de temperatura de un tanque calefaccionado",
+    "audience": "Estudiantes de Control Automático / Sistemas de Control",
+    "objective": "Elegir y sintonizar un controlador (P, PI o PID) para regular la temperatura del agua de un tanque con respuesta rápida, lazo estable y error de estado estacionario (Ess) nulo.",
+    "role": "Ingeniero/a de control a cargo del lazo de temperatura",
+    "initialSituation": "Un tanque de agua se calefacciona con una resistencia eléctrica: entra un caudal Qe, sale un caudal Qs y la resistencia entrega un calor Qr. Hay que controlar la temperatura del agua.",
+    "storyBrief": "Un tanque recibe agua con un caudal de entrada Qe y entrega un caudal de salida Qs; una resistencia eléctrica le suministra una cantidad de calor Qr. En N1 hay que elegir el tipo de controlador (P, PI o PID) para compensar las variaciones de temperatura con tiempo de respuesta aceptable, estabilidad y Ess igual a cero; la opción correcta es PI. Si se elige P se pasa a N2, que explica la necesidad de la parte integral y permite incluirla; si se elige PID se pasa a N3, que explica la dificultad de la parte derivativa y permite eliminarla. Ambos caminos llevan a N4 (control PI). En N4 se parte de Kp=1 y Ki=0 y se pide mejorar el tiempo de respuesta ante una perturbación sin anular todavía el Ess: la opción correcta es Kp=10 y Ki=0. En N5 se pide eliminar el Ess: la opción correcta es Kp=10 y Ki=1. Las hojas F1 y F2 vuelven a N4 con la opción «Intentar nuevamente»: solo se avanza eligiendo la opción correcta.",
+    "variablesBrief": "Estabilidad (0 a 10, inicia en 5), Rapidez (0 a 10, inicia en 2) y Ess_nulo (si/no, inicia en no)."
+  },
+  "requireLogin": true,
+  "sheetsWebhookUrl": "https://script.google.com/macros/s/AKfycbwXKNOjxLb-H8BN6OFOygfit5dQnoMTwv3TM1Af6w_efqhLdglI89NuIuGnJxQjaGoXzw/exec",
+  "variables": [
+    {
+      "name": "Estabilidad",
+      "description": "Margen de estabilidad del lazo de temperatura",
+      "type": "number",
+      "min": 0,
+      "max": 10,
+      "initial": 5
+    },
+    {
+      "name": "Rapidez",
+      "description": "Qué tan rápido reacciona el lazo ante una perturbación",
+      "type": "number",
+      "min": 0,
+      "max": 10,
+      "initial": 2
+    },
+    {
+      "name": "Ess_nulo",
+      "description": "Si el error de estado estacionario fue anulado",
+      "type": "boolean",
+      "initial": "no"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "N1",
+      "type": "decision",
+      "title": "Elegir el controlador",
+      "text": "Un tanque de agua se calefacciona con una resistencia eléctrica: ingresa un caudal de agua Qe, sale otro caudal Qs y la resistencia suministra una cantidad de calor Qr. Tenés que implementar un control de temperatura del agua. Necesitás controlar las variaciones de temperatura con un tiempo de respuesta aceptable, un lazo estable y un error de estado estacionario (Ess) igual a cero. ¿Qué controlador implementás?",
+      "closingComment": "",
+      "visualType": "image",
+      "visualContent": "img/nodoN1.webp",
+      "visualPrompt": "Tanque calefaccionado por resistencia eléctrica con caudales Qe y Qs, sensor de temperatura y bloque controlador con signo de pregunta"
+    },
+    {
+      "id": "N2",
+      "type": "decision",
+      "title": "Hace falta una parte integral",
+      "text": "Elegiste un control proporcional (P). La temperatura reacciona, pero se estabiliza lejos de la consigna: el error de estado estacionario (Ess) no desaparece. Un control proporcional necesita un error distinto de cero para generar la acción de control, por eso no puede anularlo; aumentar Kp solo lo reduce. Para anular el Ess es necesario agregar una parte integral al controlador: la acción integral acumula el error y sigue actuando hasta llevarlo a cero. ¿Qué hacés?",
+      "closingComment": "",
+      "visualType": "image",
+      "visualContent": "img/nodoN2.webp",
+      "visualPrompt": "Respuesta de un control P con error permanente respecto de la consigna"
+    },
+    {
+      "id": "N3",
+      "type": "decision",
+      "title": "Cuidado con la parte derivativa",
+      "text": "Elegiste un control PID. La acción derivativa amplifica el ruido del sensor y los cambios bruscos, y con ganancias elevadas el lazo puede volverse inestable: la temperatura oscila y no se estabiliza. Para este proceso térmico lento la parte derivativa no es necesaria, y conviene utilizarla solo en los casos estrictamente necesarios. Un PI alcanza para tener una respuesta aceptable, estable y con Ess igual a cero. ¿Qué hacés?",
+      "closingComment": "",
+      "visualType": "image",
+      "visualContent": "img/nodoN3.webp",
+      "visualPrompt": "Respuesta oscilatoria e inestable de un PID"
+    },
+    {
+      "id": "N4",
+      "type": "decision",
+      "title": "Mejorar el tiempo de respuesta",
+      "text": "Elegiste un control PI. Por ahora trabaja con Kp = 1 y Ki = 0 (ganancia integral). Ante una perturbación, la temperatura tarda demasiado en reaccionar. Tenés que mejorar el tiempo de respuesta sin anular el Ess por el momento. ¿Qué parámetros ajustás?",
+      "closingComment": "",
+      "visualType": "image",
+      "visualContent": "img/nodoN4.webp",
+      "visualPrompt": "Esquema del tanque y curva de respuesta lenta con Kp = 1"
+    },
+    {
+      "id": "N5",
+      "type": "decision",
+      "title": "Eliminar el Ess",
+      "text": "Con Kp = 10 y Ki = 0 la respuesta ante la perturbación es mucho más rápida, pero la temperatura se estabiliza por debajo de la consigna: queda un Ess distinto de cero. Ahora tenés que eliminarlo. ¿Qué parámetros usás?",
+      "closingComment": "",
+      "visualType": "image",
+      "visualContent": "img/nodoN5.webp",
+      "visualPrompt": "Esquema del tanque y curva rápida que se estabiliza por debajo de la consigna con Ess marcado"
+    },
+    {
+      "id": "F1",
+      "type": "final",
+      "title": "Ki = 1: se anula el Ess (no era lo pedido)",
+      "text": "Con Kp = 1 y Ki = 1 la acción integral anula el Ess. Sin embargo, en este paso se pedía mejorar el tiempo de respuesta sin anular todavía el Ess.",
+      "closingComment": "La acción integral (Ki \u003e 0) hace que el Ess tienda a cero, pero no era el objetivo de este paso. Lo pedido era aumentar solo la ganancia proporcional, sin anular todavía el Ess. Volvé al nodo N4 e intentá nuevamente.",
+      "visualType": "image",
+      "visualContent": "img/hojaF1.webp",
+      "visualPrompt": "Respuesta que alcanza la consigna con Ess nulo al agregar acción integral"
+    },
+    {
+      "id": "F2",
+      "type": "final",
+      "title": "Kp = 1000: ganancia excesiva",
+      "text": "Con Kp = 1000 la respuesta pasa a ser extremadamente sensible. Cualquier pequeño error provoca una acción de control enorme y el lazo oscila con amplitud creciente.",
+      "closingComment": "Una ganancia proporcional demasiado grande, sumada a los retardos del sensor y del proceso, lleva el lazo a la inestabilidad y satura el actuador. Aumentar Kp mejora la respuesta solo hasta cierto punto: un valor tan grande no es admisible. Volvé al nodo N4 e intentá nuevamente.",
+      "visualType": "image",
+      "visualContent": "img/hojaF2.webp",
+      "visualPrompt": "Oscilaciones crecientes por ganancia excesiva"
+    },
+    {
+      "id": "F3",
+      "type": "final",
+      "title": "Kp = 10 y Ki = 0: el Ess persiste",
+      "text": "Mantuviste Kp = 10 y Ki = 0. La respuesta es rápida, pero la temperatura sigue estabilizándose por debajo de la consigna: el Ess no se anuló.",
+      "closingComment": "Sin acción integral (Ki = 0) el Ess no puede anularse. Para eliminarlo hay que incorporar ganancia integral: Kp = 10 y Ki = 1.",
+      "visualType": "image",
+      "visualContent": "img/hojaF3.webp",
+      "visualPrompt": "Respuesta rápida con error permanente para Kp = 10 y Ki = 0"
+    },
+    {
+      "id": "F4",
+      "type": "final",
+      "title": "Ki = infinito: valor no válido",
+      "text": "Elegiste Ki = ∞. El infinito no es un valor válido para la ganancia integral: no se puede implementar en un controlador real.",
+      "closingComment": "La ganancia integral debe ser un número finito. Con un valor muy grande la acción integral domina y el lazo se vuelve oscilatorio e inestable. Un Ki finito (Ki = 1) alcanza para anular el Ess.",
+      "visualType": "image",
+      "visualContent": "img/hojaF4.webp",
+      "visualPrompt": "Símbolo de infinito indicando que Ki no puede ser infinito"
+    },
+    {
+      "id": "F5",
+      "type": "final",
+      "title": "Controlador PI bien sintonizado",
+      "text": "Con Kp = 10 y Ki = 1 la temperatura responde rápido ante la perturbación, el lazo es estable y la acción integral lleva el error de estado estacionario a cero.",
+      "closingComment": "Con Kp = 10 se logra una respuesta rápida, y con Ki = 1 la acción integral anula el Ess. Un valor de ganancia integral de 1 alcanza para cumplir los tres objetivos: tiempo de respuesta aceptable, estabilidad y Ess igual a cero.",
+      "visualType": "image",
+      "visualContent": "img/hojaF5.webp",
+      "visualPrompt": "Respuesta rápida, estable y que alcanza exactamente la consigna"
+    }
+  ],
+  "options": [
+    {
+      "id": "N1-A",
+      "from": "N1",
+      "label": "A",
+      "text": "Control proporcional (P)",
+      "to": "N2",
+      "effects": "Estabilidad +1",
+      "appearCondition": "",
+      "targetCondition": "",
+      "immediateConsequence": "Cargás un controlador proporcional en el lazo."
+    },
+    {
+      "id": "N1-B",
+      "from": "N1",
+      "label": "B",
+      "text": "Control proporcional-integral (PI)",
+      "to": "N4",
+      "effects": "Estabilidad +1",
+      "appearCondition": "",
+      "targetCondition": "",
+      "immediateConsequence": "Cargás un controlador PI con Kp = 1 y Ki = 0."
+    },
+    {
+      "id": "N1-C",
+      "from": "N1",
+      "label": "C",
+      "text": "Control proporcional-integral-derivativo (PID)",
+      "to": "N3",
+      "effects": "Estabilidad -3",
+      "appearCondition": "",
+      "targetCondition": "",
+      "immediateConsequence": "Cargás un controlador PID en el lazo."
+    },
+    {
+      "id": "N2-A",
+      "from": "N2",
+      "label": "A",
+      "text": "Incluir la parte integral",
+      "to": "N4",
+      "effects": "—",
+      "appearCondition": "",
+      "targetCondition": "",
+      "immediateConsequence": "Agregás una parte integral: el controlador pasa a ser PI."
+    },
+    {
+      "id": "N3-A",
+      "from": "N3",
+      "label": "A",
+      "text": "Eliminar la parte derivativa",
+      "to": "N4",
+      "effects": "Estabilidad +4",
+      "appearCondition": "",
+      "targetCondition": "",
+      "immediateConsequence": "Quitás la parte derivativa: el controlador pasa a ser PI."
+    },
+    {
+      "id": "N4-A",
+      "from": "N4",
+      "label": "A",
+      "text": "Kp = 10 y Ki = 0",
+      "to": "N5",
+      "effects": "Rapidez +5",
+      "appearCondition": "",
+      "targetCondition": "",
+      "immediateConsequence": "Aumentás la ganancia proporcional a 10."
+    },
+    {
+      "id": "N4-B",
+      "from": "N4",
+      "label": "B",
+      "text": "Kp = 1 y Ki = 1",
+      "to": "F1",
+      "effects": "Ess_nulo = si; Rapidez +1",
+      "appearCondition": "",
+      "targetCondition": "",
+      "immediateConsequence": "Agregás ganancia integral Ki = 1."
+    },
+    {
+      "id": "N4-C",
+      "from": "N4",
+      "label": "C",
+      "text": "Kp = 1000 y Ki = 0",
+      "to": "F2",
+      "effects": "Rapidez +5; Estabilidad -5",
+      "appearCondition": "",
+      "targetCondition": "",
+      "immediateConsequence": "Subís la ganancia proporcional a 1000."
+    },
+    {
+      "id": "N5-A",
+      "from": "N5",
+      "label": "A",
+      "text": "Kp = 10 y Ki = 0",
+      "to": "F3",
+      "effects": "—",
+      "appearCondition": "",
+      "targetCondition": "",
+      "immediateConsequence": "Mantenés los parámetros actuales."
+    },
+    {
+      "id": "N5-B",
+      "from": "N5",
+      "label": "B",
+      "text": "Kp = 10 y Ki = 1",
+      "to": "F5",
+      "effects": "Ess_nulo = si; Estabilidad +1",
+      "appearCondition": "",
+      "targetCondition": "",
+      "immediateConsequence": "Agregás ganancia integral Ki = 1."
+    },
+    {
+      "id": "N5-C",
+      "from": "N5",
+      "label": "C",
+      "text": "Kp = 10 y Ki = inf (infinito)",
+      "to": "F4",
+      "effects": "Estabilidad -2",
+      "appearCondition": "",
+      "targetCondition": "",
+      "immediateConsequence": "Ingresás Ki = infinito en el controlador."
+    },
+    {
+      "id": "F1-A",
+      "from": "F1",
+      "label": "A",
+      "text": "Intentar nuevamente",
+      "to": "N4",
+      "effects": "—",
+      "appearCondition": "",
+      "targetCondition": "",
+      "immediateConsequence": "—"
+    },
+    {
+      "id": "F2-A",
+      "from": "F2",
+      "label": "A",
+      "text": "Intentar nuevamente",
+      "to": "N4",
+      "effects": "—",
+      "appearCondition": "",
+      "targetCondition": "",
+      "immediateConsequence": "—"
+    }
+  ]
+};
+
+let state = {
+  registered: !DATOS_SIMULADOR.requireLogin,
+  studentName: '',
+  studentId: '',
+  submitted: false,
+  currentNodeId: DATOS_SIMULADOR.nodes[0].id,
+  vars: {},
+  history: [],
+  failed: [],
+  pendingConsequence: null
+};
+
+function initVars() {
+  const v = {};
+  DATOS_SIMULADOR.variables.forEach(item => {
+    if (item.type === 'number') {
+      v[item.name] = Number(item.initial);
+    } else {
+      const s = String(item.initial ?? 'no').toLowerCase().trim();
+      v[item.name] = (s === 'si' || s === 'sí' || s === 'true') ? 'si' : s;
+    }
+  });
+  return v;
+}
+
+function findVarName(raw) {
+  const clean = String(raw || '').trim().toLowerCase();
+  const found = DATOS_SIMULADOR.variables.find(v => v.name.toLowerCase() === clean);
+  return found ? found.name : null;
+}
+
+function applyEffects(vars, effectsStr) {
+  const next = Object.assign({}, vars);
+  if (!effectsStr || effectsStr.trim() === '—' || effectsStr.trim() === '-') return next;
+  effectsStr.split(/[;,]/).map(s => s.trim()).filter(Boolean).forEach(part => {
+    const assign = part.match(/^([a-zA-ZáéíóúÁÉÍÓÚñÑ0-9_]+)\s*=\s*(.+)$/);
+    if (assign) {
+      const vn = findVarName(assign[1]);
+      const val = assign[2].trim().toLowerCase();
+      if (vn) next[vn] = (val === 'si' || val === 'sí' || val === 'true') ? 'si' : val;
+      return;
+    }
+    const delta = part.match(/^([a-zA-ZáéíóúÁÉÍÓÚñÑ0-9_]+)\s*([+\-−])\s*(\d+(\.\d+)?)$/);
+    if (delta) {
+      const vn = findVarName(delta[1]);
+      const sign = delta[2] === '+' ? 1 : -1;
+      const num = parseFloat(delta[3]);
+      if (vn && typeof next[vn] === 'number') {
+        next[vn] = Math.max(0, Math.min(10, next[vn] + sign * num));
+      }
+    }
+  });
+  return next;
+}
+
+function evalCondition(vars, expr) {
+  if (!expr || !expr.trim()) return true;
+  const clean = expr.trim().replace(/^(la opción aparece solo si|la opcion aparece solo si|aparece solo si|solo si)\s+/i, '').trim();
+  const m = clean.match(/^([a-zA-ZáéíóúÁÉÍÓÚñÑ0-9_]+)\s*(>=|<=|≥|≤|=|>|<|mayor o igual que|menor o igual que|menor que|mayor que)\s*(.+)$/i);
+  if (!m) return true;
+  const vn = findVarName(m[1]);
+  if (!vn) return true;
+  const op = m[2].toLowerCase();
+  const rhs = m[3].trim().toLowerCase().replace(/\.$/, '');
+  const cur = vars[vn];
+  if (typeof cur === 'number') {
+    const n = parseFloat(rhs);
+    if (op === '>=' || op === '≥' || op === 'mayor o igual que') return cur >= n;
+    if (op === '<=' || op === '≤' || op === 'menor o igual que') return cur <= n;
+    if (op === '>' || op === 'mayor que') return cur > n;
+    if (op === '<' || op === 'menor que') return cur < n;
+    if (op === '=') return cur === n;
+  } else {
+    const cNorm = (cur === 'si' || cur === 'sí') ? 'si' : String(cur).toLowerCase();
+    const rNorm = (rhs === 'si' || rhs === 'sí') ? 'si' : rhs;
+    if (op === '=') return cNorm === rNorm;
+  }
+  return true;
+}
+
+function resolveDest(opt, varsAfter) {
+  if (opt.targetCondition) {
+    const bm = opt.targetCondition.match(/va a\s+([A-Za-z0-9_]+)\s+si\s+([^;]+);\s*si\s*no,?\s*(?:va a\s*)?([A-Za-z0-9_]+)/i);
+    if (bm) return evalCondition(varsAfter, bm[2]) ? bm[1].trim() : bm[3].trim();
+  }
+  return String(opt.to || '').split(/\s+o\s+/)[0].trim();
+}
+
+function escapeHtml(s) {
+  return String(s || '').replace(/[<>&"]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
+}
+
+function beginWithStudent() {
+  const n = document.getElementById('st-name').value.trim();
+  const id = document.getElementById('st-id').value.trim();
+  const err = document.getElementById('st-err');
+  if (!n) {
+    err.style.display = 'block';
+    err.textContent = 'Por favor ingresá tu Nombre y Apellido para iniciar.';
+    return;
+  }
+  state.studentName = n;
+  state.studentId = id;
+  state.registered = true;
+  render();
+}
+
+async function sendResultToSheet() {
+  const btn = document.getElementById('btn-sheet-submit');
+  if (!btn || state.submitted) return;
+  btn.disabled = true;
+  btn.textContent = 'Enviando registro a la cátedra...';
+
+  const node = DATOS_SIMULADOR.nodes.find(n => n.id === state.currentNodeId);
+  const routeCode = state.history.map(h => h.optionId).concat([node ? node.id : '']).join(', ') + (state.failed && state.failed.length ? ' | reintentos: ' + state.failed.join(', ') : '');
+  const varsSummary = DATOS_SIMULADOR.variables.map(v => v.name + ': ' + state.vars[v.name]).join(' | ');
+  const stepsSummary = state.history.map((h, i) => (i+1) + '. ' + h.optionId + ' (' + h.optionText + ')').join(' -> ');
+
+  const payload = {
+    studentName: state.studentName || 'Sin nombre',
+    studentId: state.studentId || '-',
+    simTitle: DATOS_SIMULADOR.meta.title,
+    finalNode: node ? (node.id + ' - ' + node.title) : '',
+    routeCode: routeCode,
+    finalVars: varsSummary,
+    stepsDetail: stepsSummary
+  };
+
+  if (DATOS_SIMULADOR.sheetsWebhookUrl) {
+    try {
+      await fetch(DATOS_SIMULADOR.sheetsWebhookUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      state.submitted = true;
+      btn.textContent = '✓ Recorrido registrado correctamente en la planilla docente';
+    } catch (e) {
+      btn.disabled = false;
+      btn.textContent = 'Reintentar envío a la planilla';
+    }
+  } else {
+    state.submitted = true;
+    btn.textContent = '✓ Finalización confirmada (Copiá tu código abajo)';
+  }
+}
+
+function renderCore() {
+  document.getElementById('sim-title').textContent = DATOS_SIMULADOR.meta.title;
+  document.getElementById('sim-role').textContent = 'Rol: ' + DATOS_SIMULADOR.meta.role + (state.studentName ? ' · Alumno/a: ' + state.studentName : '');
+  const screen = document.getElementById('sim-screen');
+
+  if (!state.registered) {
+    screen.innerHTML = '<div class="content">' +
+      '<span class="badge badge-decision">Registro de Estudiante</span>' +
+      '<h2>' + escapeHtml(DATOS_SIMULADOR.meta.title) + '</h2>' +
+      '<p style="color:var(--muted);margin-bottom:10px;">Ingresá tus datos antes de comenzar. Al finalizar el caso, tu recorrido quedará registrado para el docente.</p>' +
+      '<div id="st-err" class="msg-banner"></div>' +
+      '<div class="login-box">' +
+      '<label class="field-label">Nombre y Apellido *</label>' +
+      '<input type="text" id="st-name" class="field-input" placeholder="Ej: Juan Pérez" value="' + escapeHtml(state.studentName) + '">' +
+      '<label class="field-label">Legajo / DNI (Opcional)</label>' +
+      '<input type="text" id="st-id" class="field-input" style="margin-bottom:0;" placeholder="Ej: 40123456" value="' + escapeHtml(state.studentId) + '">' +
+      '</div>' +
+      '<button class="option-btn" onclick="beginWithStudent()"><span>Comenzar simulación →</span></button>' +
+      '</div>';
+    return;
+  }
+
+  const node = DATOS_SIMULADOR.nodes.find(n => n.id === state.currentNodeId);
+  if (!node) return;
+
+  let visual = '';
+  if (node.visualType === 'svg' && node.visualContent) {
+    visual = '<div class="visual-box">' + node.visualContent + '</div>';
+  } else if (node.visualType === 'image' && node.visualContent) {
+    visual = '<div class="visual-box"><img src="' + node.visualContent + '" alt="' + escapeHtml(node.visualPrompt || ('Ilustración de la pantalla ' + node.id)) + '" onerror="this.parentNode.style.display=\'none\'"></div>';
+  }
+
+  if (state.pendingConsequence) {
+    screen.innerHTML = visual + '<div class="content">' +
+      '<span class="badge badge-decision">Consecuencia inmediata</span>' +
+      '<p class="situation-text">' + escapeHtml(state.pendingConsequence.text) + '</p>' +
+      '<button class="option-btn" onclick="continueStep()"><span>Continuar →</span></button>' +
+      '</div>';
+    return;
+  }
+
+  const retryOpt = node.type === 'final' ? DATOS_SIMULADOR.options.find(o => o.from === node.id) : null;
+  if (retryOpt) {
+    const intentos = state.failed.length + 1;
+    screen.innerHTML = visual + '<div class="content">' +
+      '<span class="badge badge-final">Resultado · ' + escapeHtml(node.id) + '</span>' +
+      '<h2>' + escapeHtml(node.title) + '</h2>' +
+      '<p class="situation-text">' + escapeHtml(node.text) + '</p>' +
+      '<div class="closing-box"><strong>Explicación:</strong><br>' + escapeHtml(node.closingComment) + '</div>' +
+      '<p style="font-size:13px;color:#948880;margin:14px 0 6px;">Intento n.º ' + intentos + ' · Volvés al nodo ' + escapeHtml(retryOpt.to) + ' para elegir otra opción.</p>' +
+      '<button class="option-btn" onclick="retryFrom(\'' + retryOpt.id + '\')"><span class="opt-letter">↺</span><span>' + escapeHtml(retryOpt.text) + '</span></button>' +
+      '</div>';
+    return;
+  }
+
+  if (node.type === 'final') {
+    const code = state.history.map(h => h.optionId).concat([node.id]).join(', ') + (state.failed && state.failed.length ? ' | reintentos: ' + state.failed.join(', ') : '');
+    const varsHtml = DATOS_SIMULADOR.variables.map(v => {
+      const val = state.vars[v.name];
+      if (v.type === 'number') {
+        const pct = Math.round((Number(val)/10)*100);
+        return '<div class="var-card"><div><strong>' + escapeHtml(v.name) + ':</strong> ' + val + ' / 10</div>' +
+               '<div class="bar-bg"><div class="bar-fill" style="width:' + pct + '%"></div></div></div>';
+      }
+      return '<div class="var-card"><strong>' + escapeHtml(v.name) + ':</strong> ' + escapeHtml(val) + '</div>';
+    }).join('');
+
+    const histHtml = state.history.map((h, i) =>
+      '<div class="step-item"><strong>Paso ' + (i+1) + ' (' + escapeHtml(h.optionId) + '):</strong> ' +
+      escapeHtml(h.nodeText) + '<br><em>Elegiste: ' + escapeHtml(h.optionText) + '</em></div>'
+    ).join('');
+
+    const submitBox = '<div class="submit-sheet-box">' +
+      '<div style="font-size:13px;text-transform:uppercase;letter-spacing:0.05em;opacity:0.9;">Confirmación de finalización</div>' +
+      '<div style="font-size:20px;font-weight:800;margin:4px 0;">Registrar mi recorrido para el docente</div>' +
+      '<div style="font-size:15px;opacity:0.95;">Estudiante: <strong>' + escapeHtml(state.studentName || 'Registrado') + '</strong> · Código: <strong>' + escapeHtml(code) + '</strong></div>' +
+      '<button id="btn-sheet-submit" class="submit-sheet-btn" onclick="sendResultToSheet()" ' + (state.submitted ? 'disabled' : '') + '>' +
+      (state.submitted ? '✓ Recorrido registrado correctamente en la planilla docente' : '✓ Finalizar y Enviar mi Recorrido al Docente') +
+      '</button></div>';
+
+    screen.innerHTML = visual + '<div class="content">' +
+      '<span class="badge badge-final">Final · ' + escapeHtml(node.id) + '</span>' +
+      '<h2>' + escapeHtml(node.title) + '</h2>' +
+      '<p class="situation-text">' + escapeHtml(node.text) + '</p>' +
+      '<div class="closing-box"><strong>Comentario de cierre:</strong><br>' + escapeHtml(node.closingComment) + '</div>' +
+      submitBox +
+      '<h3>Valores finales de las variables</h3><div class="vars-grid">' + varsHtml + '</div>' +
+      '<h3>Recorrido completo</h3>' + histHtml +
+      '<div class="code-box"><div><small style="color:#A8A09A;display:block;">CÓDIGO DE RECORRIDO</small><strong id="route-code">' + escapeHtml(code) + '</strong></div>' +
+      '<button class="secondary-btn" onclick="copyCode()">Copiar código</button></div>' +
+      '<button class="option-btn" onclick="restartSim()"><span>Volver a empezar</span></button>' +
+      '</div>';
+    return;
+  }
+
+  const opts = DATOS_SIMULADOR.options.filter(o => o.from === node.id && (!o.appearCondition || evalCondition(state.vars, o.appearCondition)));
+  const optsHtml = opts.map(o =>
+    '<button class="option-btn" onclick="chooseOption(\'' + o.id + '\')">' +
+    '<span class="opt-letter">' + escapeHtml(o.label) + '</span>' +
+    '<span>' + escapeHtml(o.text) + '</span></button>'
+  ).join('');
+
+  screen.innerHTML = visual + '<div class="content">' +
+    '<span class="badge badge-decision">Situación · ' + escapeHtml(node.id) + '</span>' +
+    '<p class="situation-text">' + escapeHtml(node.text) + '</p>' +
+    '<div class="options-list">' + optsHtml + '</div></div>';
+}
+
+function chooseOption(optId) {
+  const opt = DATOS_SIMULADOR.options.find(o => o.id === optId);
+  const node = DATOS_SIMULADOR.nodes.find(n => n.id === state.currentNodeId);
+  if (!opt || !node) return;
+  const varsBefore = Object.assign({}, state.vars);
+  state.vars = applyEffects(state.vars, opt.effects);
+  const nextId = resolveDest(opt, state.vars);
+  state.history.push({ nodeId: node.id, nodeText: node.text, optionId: opt.id, optionText: opt.text, varsBefore: varsBefore });
+  if (opt.immediateConsequence && opt.immediateConsequence.trim() !== '—') {
+    state.pendingConsequence = { text: opt.immediateConsequence, nextNodeId: nextId };
+  } else {
+    state.currentNodeId = nextId;
+  }
+  render();
+}
+
+function retryFrom(optId) {
+  const opt = DATOS_SIMULADOR.options.find(o => o.id === optId);
+  if (!opt) return;
+  const target = opt.to;
+  state.failed.push(state.currentNodeId);
+  let idx = -1;
+  for (let i = state.history.length - 1; i >= 0; i--) { if (state.history[i].nodeId === target) { idx = i; break; } }
+  if (idx >= 0) {
+    state.vars = Object.assign({}, state.history[idx].varsBefore);
+    state.history = state.history.slice(0, idx);
+  } else {
+    state.vars = initVars();
+    state.history = [];
+  }
+  state.currentNodeId = target;
+  state.pendingConsequence = null;
+  render();
+}
+
+function continueStep() {
+  if (state.pendingConsequence) {
+    state.currentNodeId = state.pendingConsequence.nextNodeId;
+    state.pendingConsequence = null;
+    render();
+  }
+}
+
+function copyCode() {
+  const code = document.getElementById('route-code').textContent;
+  const t = document.createElement('textarea');
+  t.value = code;
+  document.body.appendChild(t);
+  t.select();
+  document.execCommand('copy');
+  document.body.removeChild(t);
+}
+
+function restartSim() {
+  state = {
+    registered: state.studentName ? true : (!DATOS_SIMULADOR.requireLogin),
+    studentName: state.studentName,
+    studentId: state.studentId,
+    submitted: false,
+    currentNodeId: DATOS_SIMULADOR.nodes[0].id,
+    vars: initVars(),
+    history: [],
+    failed: [],
+    pendingConsequence: null
+  };
+  render();
+}
+
+// ===== Voz (speechSynthesis del navegador) =====
+const VOZ_OK = ('speechSynthesis' in window) && (typeof SpeechSynthesisUtterance !== 'undefined');
+
+function render() {
+  stopSpeech();
+  renderCore();
+  if (!VOZ_OK) return;
+  const content = document.querySelector('#sim-screen .content');
+  if (!content) return;
+  content.insertAdjacentHTML('beforebegin',
+    '<div class="voice-bar" role="group" aria-label="Lectura en voz alta">' +
+    '<button type="button" class="secondary-btn" id="btn-listen" onclick="speakScreen()">🔊 Escuchar</button>' +
+    '<button type="button" class="secondary-btn" id="btn-stop" onclick="stopSpeech()">⏹ Detener</button>' +
+    '</div>');
+}
+
+function stopSpeech() {
+  if (VOZ_OK) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+}
+
+function speechClean(t) {
+  return String(t)
+    .replace(/\bLIE\b/g, 'límite inferior de explosividad')
+    .replace(/(\d+(?:[.,]\d+)?)\s*%/g, '$1 por ciento')
+    .replace(/%/g, ' por ciento')
+    .replace(/≈/g, ' aproximadamente ')
+    .replace(/≠/g, ' distinto de ')
+    .replace(/∞/g, 'infinito')
+    .replace(/=/g, ' igual a ')
+    .replace(/\bKp\b/g, 'K p').replace(/\bKi\b/g, 'K i').replace(/\bKd\b/g, 'K d')
+    .replace(/\bPID\b/g, 'P I D').replace(/\bPI\b/g, 'P I')
+    .replace(/\s*\(Ess\)/g, '').replace(/\bEss\b/g, 'error de estado estacionario')
+    .replace(/\bQe\b/g, 'Q e').replace(/\bQs\b/g, 'Q s').replace(/\bQr\b/g, 'Q r')
+    .replace(/\s+/g, ' ').trim();
+}
+
+function collectSpeech() {
+  const c = document.querySelector('#sim-screen .content');
+  if (!c) return '';
+  const sel = '.badge, h1, h2, h3, p, .closing-box, .option-btn, li';
+  const parts = [];
+  for (const el of c.querySelectorAll(sel)) {
+    if (el.tagName === 'H3') break;
+    const anc = el.parentElement ? el.parentElement.closest(sel) : null;
+    if (anc && c.contains(anc)) continue;
+    const base = (el.classList.contains('option-btn') && el.children.length > 1)
+      ? Array.from(el.children).map(x => x.textContent.trim()).join(', ') : el.textContent;
+    const t = base.replace(/\s+/g, ' ').trim();
+    if (t) parts.push(t);
+  }
+  return parts.join('. ').replace(/\.\s*\./g, '.');
+}
+
+function speakScreen() {
+  if (!VOZ_OK) return;
+  const synth = window.speechSynthesis;
+  synth.cancel();
+  const texto = speechClean(collectSpeech());
+  if (!texto) return;
+  const voces = synth.getVoices ? synth.getVoices() : [];
+  const voz = voces.find(v => /^es[-_](AR|419|MX|US)/i.test(v.lang)) || voces.find(v => /^es/i.test(v.lang)) || null;
+  const frases = texto.match(/[^.!?:]+[.!?:]?/g) || [texto];
+  frases.forEach(f => {
+    const s = f.trim();
+    if (!s) return;
+    const u = new SpeechSynthesisUtterance(s);
+    u.lang = voz ? voz.lang : 'es-ES';
+    if (voz) u.voice = voz;
+    u.rate = 0.95;
+    synth.speak(u);
+  });
+}
+window.addEventListener('pagehide', stopSpeech);
+
+state.vars = initVars();
+render();
+</script>
+</body>
+</html>
